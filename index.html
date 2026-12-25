@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Báo Cáo An Toàn UA/UC - PTSC Quảng Ngãi</title>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 16px; background: #f4f6f9; color: #333; }
+    .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    h2 { margin-top: 0; color: #004085; text-align: center; }
+    label { font-weight: bold; font-size: 14px; display: block; margin-top: 10px; }
+    input, select, textarea, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+    button { background: #0056b3; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 12px; }
+    button:disabled { background: #9ab3d1; cursor: not-allowed; }
+    .hidden { display: none; }
+    #previewArea { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    #previewArea img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; }
+    #resultBox { margin-top: 16px; padding: 14px; border-radius: 8px; font-size: 15px; line-height: 1.5; }
+    .valid { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+    .invalid { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>BÁO CÁO AN TOÀN UA/UC</h2>
+
+    <!-- Màn hình 1: Đăng nhập SĐT + OTP -->
+    <div id="loginSection">
+      <label>Số điện thoại (nhập +84 ở đầu):</label>
+      <input type="text" id="phoneNumber" placeholder="+84912345678">
+      <div id="recaptcha-container"></div>
+      <button onclick="sendOTP()">Lấy mã OTP</button>
+
+      <div id="otpBox" class="hidden">
+        <p style="font-size: 12px; color: #666;">* Mã OTP 6 số đang được gửi từ đầu số tự động (Verify / INFO / Google).</p>
+        <input type="text" id="otpCode" placeholder="Nhập mã OTP 6 số">
+        <button onclick="verifyOTP()">Xác nhận đăng nhập</button>
+      </div>
+    </div>
+
+    <!-- Màn hình 2: Form báo cáo (khớp 14 cột A -> N) -->
+    <div id="reportSection" class="hidden">
+      <p style="font-size: 14px; background: #eef5ff; padding: 8px; border-radius: 6px;">SĐT đăng nhập: <b id="loggedPhone"></b></p>
+
+      <label>Khu vực:</label>
+      <input type="text" id="area" placeholder="Nhập khu vực phát hiện (VD: Xưởng cơ khí, Bến số 1...)" required>
+
+      <label>Họ và tên NLĐ:</label>
+      <input type="text" id="empName" placeholder="Nhập họ và tên..." required>
+
+      <label>Phòng / Ban:</label>
+      <select id="empDept" onchange="toggleProjectInput()">
+        <option value="">-- Chọn Phòng / Ban --</option>
+        <option value="P.ATCL">P.ATCL</option>
+        <option value="P.HCNS">P.HCNS</option>
+        <option value="P.TKE R&D">P.TKE R&D</option>
+        <option value="P.TCKT">P.TCKT</option>
+        <option value="P.KTSX">P.KTSX</option>
+        <option value="P.KTĐT">P.KTĐT</option>
+        <option value="P.TM">P.TM</option>
+        <option value="Ban GĐ">Ban GĐ</option>
+        <option value="NMCK">NMCK</option>
+        <option value="CDQ">CDQ</option>
+        <option value="Dự án">Dự án</option>
+      </select>
+
+      <div id="projectBox" class="hidden">
+        <label>Tên dự án:</label>
+        <input type="text" id="projectName" placeholder="Nhập tên dự án...">
+      </div>
+
+      <label>Loại UA / UC:</label>
+      <select id="uaucType" onchange="updateUAUCName()">
+        <option value="">-- Chọn loại UA / UC --</option>
+        <option value="UA1">UA1</option>
+        <option value="UA2">UA2</option>
+        <option value="UA3">UA3</option>
+        <option value="UA4">UA4</option>
+        <option value="UA5">UA5</option>
+        <option value="UA6">UA6</option>
+        <option value="UA7">UA7</option>
+        <option value="UA8">UA8</option>
+        <option value="UA9">UA9</option>
+        <option value="UA10">UA10</option>
+        <option value="UC1">UC1</option>
+        <option value="UC2">UC2</option>
+        <option value="UC3">UC3</option>
+        <option value="UC4">UC4</option>
+        <option value="UC5">UC5</option>
+        <option value="UC6">UC6</option>
+        <option value="UC7">UC7</option>
+        <option value="UC8">UC8</option>
+        <option value="UC9">UC9</option>
+        <option value="UC10">UC10</option>
+      </select>
+
+      <label>Tên UA / UC tương ứng:</label>
+      <input type="text" id="uaucName" readonly placeholder="Tự động hiển thị khi chọn loại..." style="background: #eef2f5;">
+
+      <label>Mô tả hành động / điều kiện không an toàn:</label>
+      <textarea id="description" rows="3" placeholder="Mô tả chi tiết vị trí, tình huống..."></textarea>
+
+      <label>Đề xuất khắc phục (nếu có):</label>
+      <textarea id="suggestion" rows="2" placeholder="Nhập đề xuất xử lý..."></textarea>
+
+      <label>Đính kèm hình ảnh (tối đa 3 ảnh):</label>
+      <input type="file" id="imageInput" accept="image/*" multiple onchange="previewImages()">
+      <div id="previewArea"></div>
+
+      <button id="submitBtn" onclick="submitReport()">Gửi Báo Cáo & AI Thẩm Định</button>
+    </div>
+
+    <div id="resultBox" class="hidden"></div>
+  </div>
+
+  <script>
+    // Cấu hình Firebase project của bạn
+    const firebaseConfig = {
+      apiKey: "AIzaSyAQLZpembpcpmrSzMJ-GXUhFiz_S1yEuYM",
+      authDomain: "baocao-uauc-pqn.firebaseapp.com",
+      projectId: "baocao-uauc-pqn",
+      storageBucket: "baocao-uauc-pqn.firebasestorage.app",
+      messagingSenderId: "259548520709",
+      appId: "1:259548520709:web:6f41f5af6e9aeb6b01176c",
+      measurementId: "G-Y9V82844BH"
+    };
+
+    // DÁN ĐƯỜNG LINK /exec CỦA GOOGLE APPS SCRIPT VÀO ĐÂY
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbydZSWgDdYOmELFPIv1ObdchtOG7tND0R6Lq5AYWzChFWoz8HZIsTNscI6-BRhslKxJ/exec";
+
+    // Bảng ánh xạ chính xác theo hình ảnh bạn gửi (UA1-UA10 và UC1-UC10)
+    const UAUC_MAP = {
+      "UA1": "Không tuân thủ chính sách",
+      "UA2": "Không tuân thủ quy trình làm việc",
+      "UA3": "Vi phạm về trang bị BHLĐ",
+      "UA4": "Sử dụng thiết bị không đạt chuẩn",
+      "UA5": "Sử dụng thiết bị không đúng chức năng",
+      "UA6": "Tư thế, vị trí làm việc không phù hợp",
+      "UA7": "Thiếu khả năng tập trung trong quá trình làm việc",
+      "UA8": "Đùa giỡn, đe dọa, bạo lực, gây mất trật tự",
+      "UA9": "Xả rác không đúng nơi quy định",
+      "UA10": "Các nội dung khác",
+      "UC1": "Quy trình, hướng dẫn công việc không phù hợp",
+      "UC2": "Bảng cảnh báo, thiết bị bảo vệ không phù hợp",
+      "UC3": "Trang bị BHLĐ không phù hợp",
+      "UC4": "Nguy cơ vấp, trượt, té ngã, rơi từ trên cao...",
+      "UC5": "Thiết bị, dụng cụ có khiếm khuyết, hư hỏng",
+      "UC6": "Vật tư chưa sắp xếp gọn gàng",
+      "UC7": "Yếu tố vi khí hậu không phù hợp (Nhiệt độ, ồn, rung, ánh sáng, áp suất, phóng xạ...)",
+      "UC8": "Nguy cơ cháy nổ",
+      "UC9": "Nguy cơ ô nhiễm môi trường (rò rỉ hóa chất, dầu tràn, dung môi độc hại...)",
+      "UC10": "Các nội dung khác"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { 'size': 'invisible' });
+    let confirmationResult;
+    let verifiedPhone = "";
+
+    function sendOTP() {
+      const phone = document.getElementById('phoneNumber').value.trim();
+      if (!phone.startsWith('+')) return alert("Vui lòng nhập SĐT có mã quốc gia (VD: +84912345678)");
+      firebase.auth().signInWithPhoneNumber(phone, window.recaptchaVerifier)
+        .then(res => { confirmationResult = res; document.getElementById('otpBox').classList.remove('hidden'); })
+        .catch(err => alert("Lỗi gửi OTP: " + err.message));
+    }
+
+    function verifyOTP() {
+      const code = document.getElementById('otpCode').value.trim();
+      confirmationResult.confirm(code)
+        .then(result => {
+          verifiedPhone = result.user.phoneNumber;
+          document.getElementById('loggedPhone').innerText = verifiedPhone;
+          document.getElementById('loginSection').classList.add('hidden');
+          document.getElementById('reportSection').classList.remove('hidden');
+        }).catch(() => alert("Mã OTP không đúng!"));
+    }
+
+    function toggleProjectInput() {
+      const dept = document.getElementById('empDept').value;
+      const box = document.getElementById('projectBox');
+      if (dept === "Dự án") box.classList.remove('hidden');
+      else { box.classList.add('hidden'); document.getElementById('projectName').value = ""; }
+    }
+
+    function updateUAUCName() {
+      const code = document.getElementById('uaucType').value;
+      document.getElementById('uaucName').value = UAUC_MAP[code] || "";
+    }
+
+    function previewImages() {
+      const files = Array.from(document.getElementById('imageInput').files).slice(0, 3);
+      const area = document.getElementById('previewArea');
+      area.innerHTML = "";
+      files.forEach(file => {
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        area.appendChild(img);
+      });
+    }
+
+    function compressImage(file) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 1280;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve({ base64: canvas.toDataURL('image/jpeg', 0.75).split(',')[1], mimeType: "image/jpeg" });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function submitReport() {
+      const area = document.getElementById('area').value.trim();
+      const name = document.getElementById('empName').value.trim();
+      const dept = document.getElementById('empDept').value;
+      const projectName = document.getElementById('projectName').value.trim();
+      const uaucType = document.getElementById('uaucType').value;
+      const files = Array.from(document.getElementById('imageInput').files).slice(0, 3);
+
+      if (!area) return alert("Vui lòng nhập Khu vực!");
+      if (!name) return alert("Vui lòng nhập Họ và tên NLĐ!");
+      if (!dept) return alert("Vui lòng chọn Phòng / Ban!");
+      if (dept === "Dự án" && !projectName) return alert("Vui lòng nhập Tên dự án!");
+      if (!uaucType) return alert("Vui lòng chọn Loại UA/UC!");
+      if (files.length === 0) return alert("Vui lòng chọn hoặc chụp ít nhất 1 hình ảnh!");
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.innerText = "AI đang phân tích hình ảnh...";
+
+      const compressedImages = await Promise.all(files.map(f => compressImage(f)));
+      const payload = {
+        area: area,
+        phone: verifiedPhone,
+        name: name,
+        department: dept,
+        projectName: projectName,
+        type: uaucType,
+        uaucName: document.getElementById('uaucName').value,
+        description: document.getElementById('description').value.trim(),
+        suggestion: document.getElementById('suggestion').value.trim(),
+        images: compressedImages
+      };
+
+      fetch(GAS_URL, { method: "POST", body: JSON.stringify(payload) })
+        .then(r => r.json())
+        .then(res => {
+          const box = document.getElementById('resultBox');
+          box.classList.remove('hidden');
+          box.className = res.is_valid ? "valid" : "invalid";
+          box.innerHTML = `<b>${res.result_text}</b><br>Mã: ${res.id}<br>Ghi chú AI: ${res.reason}`;
+          btn.disabled = false; btn.innerText = "Gửi Báo Cáo Mới";
+        })
+        .catch(() => {
+          alert("Lỗi kết nối, vui lòng thử lại!");
+          btn.disabled = false; btn.innerText = "Gửi Báo Cáo & AI Thẩm Định";
+        });
+    }
+  </script>
+</body>
+</html>
