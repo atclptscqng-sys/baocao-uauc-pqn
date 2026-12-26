@@ -136,7 +136,7 @@
       <input type="file" id="imageInput" accept="image/*" multiple onchange="previewImages()">
       <div id="previewArea"></div>
 
-      <button id="submitBtn" onclick="submitReport()">Gửi Báo Cáo & AI Thẩm Định</button>
+      <button id="submitBtn" onclick="submitReport()">Gửi Báo Cáo & Kiểm duyệt</button>
     </div>
 
     <div id="resultBox" class="hidden"></div>
@@ -330,7 +330,7 @@
       }));
 
       const btn = document.getElementById('submitBtn');
-      btn.disabled = true; btn.innerText = "Đang xác thực & AI thẩm định...";
+      btn.disabled = true; btn.innerText = "Đang xác thực & Kiểm duyệt...";
 
       const compressedImages = await Promise.all(files.map(f => compressImage(f)));
       const payload = {
@@ -359,7 +359,7 @@
         })
         .catch(() => {
           alert("Lỗi kết nối, vui lòng thử lại!");
-          btn.disabled = false; btn.innerText = "Gửi Báo Cáo & AI Thẩm Định";
+          btn.disabled = false; btn.innerText = "Gửi Báo Cáo & Kiểm duyệt";
         });
     }
 
