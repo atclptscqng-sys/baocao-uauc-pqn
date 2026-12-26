@@ -36,13 +36,6 @@
     </div>
 
     <div id="reportSection">
-      <!-- Phân luồng đối tượng -->
-      <label>Đối tượng báo cáo:</label>
-      <select id="userRole" onchange="toggleRoleFields()">
-        <option value="PTSC">Nhân sự PTSC Quảng Ngãi</option>
-        <option value="NTP">Nhà thầu phụ</option>
-      </select>
-
       <div class="row-2">
         <div>
           <label>Số điện thoại:</label>
@@ -61,34 +54,26 @@
       <label>Họ và tên NLĐ:</label>
       <input type="text" id="empName" placeholder="Nhập họ và tên..." required>
 
-      <!-- Khối dành riêng cho Nhân sự PTSC QN -->
-      <div id="ptscDeptBox">
-        <label>Phòng / Ban:</label>
-        <select id="empDept" onchange="toggleProjectInput()">
-          <option value="">-- Chọn Phòng / Ban --</option>
-          <option value="P.ATCL">P.ATCL</option>
-          <option value="P.HCNS">P.HCNS</option>
-          <option value="P.TKE R&D">P.TKE R&D</option>
-          <option value="P.TCKT">P.TCKT</option>
-          <option value="P.KTSX">P.KTSX</option>
-          <option value="P.KTĐT">P.KTĐT</option>
-          <option value="P.TM">P.TM</option>
-          <option value="Ban GĐ">Ban GĐ</option>
-          <option value="NMCK">NMCK</option>
-          <option value="CDQ">CDQ</option>
-          <option value="Dự án">Dự án</option>
-        </select>
+      <label>Phòng / Ban / Đơn vị:</label>
+      <select id="empDept" onchange="toggleExtraInput()">
+        <option value="">-- Chọn Phòng / Ban / Đơn vị --</option>
+        <option value="P.ATCL">P.ATCL</option>
+        <option value="P.HCNS">P.HCNS</option>
+        <option value="P.TKE R&D">P.TKE R&D</option>
+        <option value="P.TCKT">P.TCKT</option>
+        <option value="P.KTSX">P.KTSX</option>
+        <option value="P.KTĐT">P.KTĐT</option>
+        <option value="P.TM">P.TM</option>
+        <option value="Ban GĐ">Ban GĐ</option>
+        <option value="NMCK">NMCK</option>
+        <option value="CDQ">CDQ</option>
+        <option value="Dự án">Dự án</option>
+        <option value="Nhà thầu phụ">Nhà thầu phụ</option>
+      </select>
 
-        <div id="projectBox" class="hidden">
-          <label>Tên dự án:</label>
-          <input type="text" id="projectName" placeholder="Nhập tên dự án...">
-        </div>
-      </div>
-
-      <!-- Khối dành riêng cho Nhà thầu phụ -->
-      <div id="ntpCompanyBox" class="hidden">
-        <label>Tên công ty Nhà thầu phụ:</label>
-        <input type="text" id="contractorName" placeholder="VD: Công ty TNHH ABC...">
+      <div id="projectBox" class="hidden">
+        <label id="extraLabel">Tên dự án:</label>
+        <input type="text" id="projectName" placeholder="Nhập tên dự án...">
       </div>
 
       <hr style="border: none; border-top: 1px solid #eee; margin: 16px 0;">
@@ -124,7 +109,6 @@
           <option value="UC10">Các nội dung khác (UC)</option>
         </optgroup>
       </select>
-      <input type="text" id="uaucName" readonly placeholder="Tự động hiển thị khi chọn loại..." style="background: #eef2f5;">
 
       <label>Mô tả hành động / điều kiện không an toàn:</label>
       <textarea id="description" rows="3" placeholder="Mô tả chi tiết vị trí, tình huống..."></textarea>
@@ -143,7 +127,6 @@
   </div>
 
   <script>
-    // DÁN ĐƯỜNG LINK /exec CỦA GOOGLE APPS SCRIPT VÀO ĐÂY
     const GAS_URL = "https://script.google.com/macros/s/AKfycbydZSWgDdYOmELFPIv1ObdchtOG7tND0R6Lq5AYWzChFWoz8HZIsTNscI6-BRhslKxJ/exec";
 
     const UAUC_MAP = {
@@ -183,18 +166,12 @@
       if (!saved) return;
       try {
         const u = JSON.parse(saved);
-        document.getElementById('userRole').value = u.role || "PTSC";
-        toggleRoleFields();
         document.getElementById('phoneNumber').value = u.phone || "";
         document.getElementById('pinCode').value = u.pin || "";
         document.getElementById('empName').value = u.name || "";
-        if (u.role === "NTP") {
-          document.getElementById('contractorName').value = u.contractor || "";
-        } else {
-          document.getElementById('empDept').value = u.dept || "";
-          toggleProjectInput();
-          document.getElementById('projectName').value = u.project || "";
-        }
+        document.getElementById('empDept').value = u.dept || "";
+        toggleExtraInput();
+        document.getElementById('projectName').value = u.project || "";
         document.getElementById('savedNameLabel').innerText = u.name || u.phone;
         document.getElementById('savedInfoBanner').classList.remove('hidden');
       } catch (e) {}
@@ -206,33 +183,29 @@
       document.getElementById('phoneNumber').value = "";
       document.getElementById('pinCode').value = "";
       document.getElementById('empName').value = "";
-      document.getElementById('contractorName').value = "";
       document.getElementById('empDept').value = "";
       document.getElementById('projectName').value = "";
-      toggleProjectInput();
+      toggleExtraInput();
     }
 
-    function toggleRoleFields() {
-      const role = document.getElementById('userRole').value;
-      if (role === "NTP") {
-        document.getElementById('ptscDeptBox').classList.add('hidden');
-        document.getElementById('ntpCompanyBox').classList.remove('hidden');
-      } else {
-        document.getElementById('ptscDeptBox').classList.remove('hidden');
-        document.getElementById('ntpCompanyBox').classList.add('hidden');
-      }
-    }
-
-    function toggleProjectInput() {
+    function toggleExtraInput() {
       const dept = document.getElementById('empDept').value;
       const box = document.getElementById('projectBox');
-      if (dept === "Dự án") box.classList.remove('hidden');
-      else { box.classList.add('hidden'); document.getElementById('projectName').value = ""; }
-    }
+      const label = document.getElementById('extraLabel');
+      const input = document.getElementById('projectName');
 
-    function updateUAUCName() {
-      const code = document.getElementById('uaucType').value;
-      document.getElementById('uaucName').value = UAUC_MAP[code] || "";
+      if (dept === "Dự án") {
+        label.innerText = "Tên dự án:";
+        input.placeholder = "Nhập tên dự án...";
+        box.classList.remove('hidden');
+      } else if (dept === "Nhà thầu phụ") {
+        label.innerText = "Tên công ty Nhà thầu phụ:";
+        input.placeholder = "VD: Công ty TNHH ABC...";
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+        input.value = "";
+      }
     }
 
     function previewImages() {
@@ -296,13 +269,11 @@
     }
 
     async function submitReport() {
-      const role = document.getElementById('userRole').value;
       const phone = document.getElementById('phoneNumber').value.trim();
       const pin = document.getElementById('pinCode').value.trim();
       const name = document.getElementById('empName').value.trim();
       const deptVal = document.getElementById('empDept').value;
       const projectName = document.getElementById('projectName').value.trim();
-      const contractor = document.getElementById('contractorName').value.trim();
       const area = document.getElementById('area').value.trim();
       const uaucType = document.getElementById('uaucType').value;
       const files = Array.from(document.getElementById('imageInput').files).slice(0, 3);
@@ -310,23 +281,15 @@
       if (!phone) return alert("Vui lòng nhập Số điện thoại!");
       if (!/^\d{4}$/.test(pin)) return alert("Mã PIN phải gồm đúng 4 chữ số!");
       if (!name) return alert("Vui lòng nhập Họ và tên NLĐ!");
-
-      let finalDepartment = "";
-      if (role === "NTP") {
-        if (!contractor) return alert("Vui lòng nhập Tên công ty Nhà thầu phụ!");
-        finalDepartment = "NTP: " + contractor;
-      } else {
-        if (!deptVal) return alert("Vui lòng chọn Phòng / Ban!");
-        if (deptVal === "Dự án" && !projectName) return alert("Vui lòng nhập Tên dự án!");
-        finalDepartment = deptVal;
-      }
-
+      if (!deptVal) return alert("Vui lòng chọn Phòng / Ban / Đơn vị!");
+      if (deptVal === "Dự án" && !projectName) return alert("Vui lòng nhập Tên dự án!");
+      if (deptVal === "Nhà thầu phụ" && !projectName) return alert("Vui lòng nhập Tên công ty Nhà thầu phụ!");
       if (!area) return alert("Vui lòng nhập Khu vực phát hiện!");
-      if (!uaucType) return alert("Vui lòng chọn Loại UA/UC!");
+      if (!uaucType) return alert("Vui lòng chọn Hành động / Điều kiện không an toàn!");
       if (files.length === 0) return alert("Vui lòng chọn hoặc chụp ít nhất 1 hình ảnh!");
 
       localStorage.setItem("uauc_user_profile", JSON.stringify({
-        role, phone, pin, name, dept: deptVal, project: projectName, contractor
+        phone, pin, name, dept: deptVal, project: projectName
       }));
 
       const btn = document.getElementById('submitBtn');
@@ -338,8 +301,8 @@
         phone: phone,
         pin: pin,
         name: name,
-        department: finalDepartment,
-        projectName: role === "PTSC" ? projectName : "",
+        department: deptVal,
+        projectName: projectName,
         area: area,
         type: uaucType,
         uaucName: UAUC_MAP[uaucType] || "",
