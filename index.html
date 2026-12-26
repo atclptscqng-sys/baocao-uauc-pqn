@@ -96,32 +96,34 @@
       <label>Khu vực phát hiện:</label>
       <input type="text" id="area" placeholder="VD: Xưởng cơ khí, Bến số 1..." required>
 
-      <label>Loại UA / UC:</label>
-      <select id="uaucType" onchange="updateUAUCName()">
-        <option value="">-- Chọn loại UA / UC --</option>
-        <option value="UA1">UA1</option>
-        <option value="UA2">UA2</option>
-        <option value="UA3">UA3</option>
-        <option value="UA4">UA4</option>
-        <option value="UA5">UA5</option>
-        <option value="UA6">UA6</option>
-        <option value="UA7">UA7</option>
-        <option value="UA8">UA8</option>
-        <option value="UA9">UA9</option>
-        <option value="UA10">UA10</option>
-        <option value="UC1">UC1</option>
-        <option value="UC2">UC2</option>
-        <option value="UC3">UC3</option>
-        <option value="UC4">UC4</option>
-        <option value="UC5">UC5</option>
-        <option value="UC6">UC6</option>
-        <option value="UC7">UC7</option>
-        <option value="UC8">UC8</option>
-        <option value="UC9">UC9</option>
-        <option value="UC10">UC10</option>
+      <label>Hành động / Điều kiện không an toàn (UA/UC):</label>
+      <select id="uaucType">
+        <option value="">-- Chọn nội dung phát hiện --</option>
+        <optgroup label="Hành động không an toàn (UA)">
+          <option value="UA1">Không tuân thủ chính sách</option>
+          <option value="UA2">Không tuân thủ quy trình làm việc</option>
+          <option value="UA3">Vi phạm về trang bị BHLĐ</option>
+          <option value="UA4">Sử dụng thiết bị không đạt chuẩn</option>
+          <option value="UA5">Sử dụng thiết bị không đúng chức năng</option>
+          <option value="UA6">Tư thế, vị trí làm việc không phù hợp</option>
+          <option value="UA7">Thiếu khả năng tập trung trong quá trình làm việc</option>
+          <option value="UA8">Đùa giỡn, đe dọa, bạo lực, gây mất trật tự</option>
+          <option value="UA9">Xả rác không đúng nơi quy định</option>
+          <option value="UA10">Các nội dung khác (UA)</option>
+        </optgroup>
+        <optgroup label="Điều kiện không an toàn (UC)">
+          <option value="UC1">Quy trình, hướng dẫn công việc không phù hợp</option>
+          <option value="UC2">Bảng cảnh báo, thiết bị bảo vệ không phù hợp</option>
+          <option value="UC3">Trang bị BHLĐ không phù hợp</option>
+          <option value="UC4">Nguy cơ vấp, trượt, té ngã, rơi từ trên cao...</option>
+          <option value="UC5">Thiết bị, dụng cụ có khiếm khuyết, hư hỏng</option>
+          <option value="UC6">Vật tư chưa sắp xếp gọn gàng</option>
+          <option value="UC7">Yếu tố vi khí hậu không phù hợp (Nhiệt độ, ồn, rung, ánh sáng, áp suất, phóng xạ...)</option>
+          <option value="UC8">Nguy cơ cháy nổ</option>
+          <option value="UC9">Nguy cơ ô nhiễm môi trường (rò rỉ hóa chất, dầu tràn, dung môi độc hại...)</option>
+          <option value="UC10">Các nội dung khác (UC)</option>
+        </optgroup>
       </select>
-
-      <label>Tên UA / UC tương ứng:</label>
       <input type="text" id="uaucName" readonly placeholder="Tự động hiển thị khi chọn loại..." style="background: #eef2f5;">
 
       <label>Mô tả hành động / điều kiện không an toàn:</label>
@@ -340,7 +342,7 @@
         projectName: role === "PTSC" ? projectName : "",
         area: area,
         type: uaucType,
-        uaucName: document.getElementById('uaucName').value,
+        uaucName: UAUC_MAP[uaucType] || "",
         description: document.getElementById('description').value.trim(),
         suggestion: document.getElementById('suggestion').value.trim(),
         images: compressedImages
