@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Báo Cáo An Toàn UA/UC - PTSC Quảng Ngãi</title>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
   <style>
     body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 16px; background: #f4f6f9; color: #333; }
     .card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
@@ -14,7 +12,12 @@
     input, select, textarea, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
     button { background: #0056b3; color: white; border: none; font-weight: bold; cursor: pointer; margin-top: 12px; }
     button:disabled { background: #9ab3d1; cursor: not-allowed; }
+    .btn-link { background: none; color: #0056b3; border: none; text-decoration: underline; font-size: 13px; padding: 2px; margin: 0; width: auto; cursor: pointer; font-weight: normal; }
     .hidden { display: none; }
+    .saved-badge { background: #eef5ff; border: 1px solid #b8d4ff; padding: 8px 10px; border-radius: 6px; font-size: 13px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .row-2 { display: flex; gap: 10px; }
+    .row-2 > div { flex: 1; }
+    .pin-helper { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #666; margin-top: -2px; }
     #previewArea { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
     #previewArea img { width: 70px; height: 70px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; }
     #resultBox { margin-top: 16px; padding: 14px; border-radius: 8px; font-size: 15px; line-height: 1.5; }
@@ -26,50 +29,72 @@
   <div class="card">
     <h2>BÁO CÁO AN TOÀN UA/UC</h2>
 
-    <!-- Màn hình 1: Đăng nhập SĐT + OTP -->
-    <div id="loginSection">
-      <label>Số điện thoại (nhập +84 ở đầu):</label>
-      <input type="text" id="phoneNumber" placeholder="+84912345678">
-      <div id="recaptcha-container"></div>
-      <button onclick="sendOTP()">Lấy mã OTP</button>
-
-      <div id="otpBox" class="hidden">
-        <p style="font-size: 12px; color: #666;">* Mã OTP 6 số đang được gửi từ đầu số tự động (Verify / INFO / Google).</p>
-        <input type="text" id="otpCode" placeholder="Nhập mã OTP 6 số">
-        <button onclick="verifyOTP()">Xác nhận đăng nhập</button>
-      </div>
+    <!-- Thông báo đã ghi nhớ thiết bị -->
+    <div id="savedInfoBanner" class="saved-badge hidden">
+      <span>Đã tự điền thông tin của <b id="savedNameLabel"></b></span>
+      <button type="button" class="btn-link" onclick="clearSavedUser()">Đổi người</button>
     </div>
 
-    <!-- Màn hình 2: Form báo cáo (khớp 14 cột A -> N) -->
-    <div id="reportSection" class="hidden">
-      <p style="font-size: 14px; background: #eef5ff; padding: 8px; border-radius: 6px;">SĐT đăng nhập: <b id="loggedPhone"></b></p>
+    <div id="reportSection">
+      <!-- Phân luồng đối tượng -->
+      <label>Đối tượng báo cáo:</label>
+      <select id="userRole" onchange="toggleRoleFields()">
+        <option value="PTSC">Nhân sự PTSC Quảng Ngãi</option>
+        <option value="NTP">Nhà thầu phụ</option>
+      </select>
 
-      <label>Khu vực:</label>
-      <input type="text" id="area" placeholder="Nhập khu vực phát hiện (VD: Xưởng cơ khí, Bến số 1...)" required>
+      <div class="row-2">
+        <div>
+          <label>Số điện thoại:</label>
+          <input type="tel" id="phoneNumber" placeholder="VD: 0912345678" required>
+        </div>
+        <div>
+          <label>Mã PIN (4 số):</label>
+          <input type="password" id="pinCode" inputmode="numeric" maxlength="4" placeholder="VD: 1234" required>
+        </div>
+      </div>
+      <div class="pin-helper">
+        <span>* Lần đầu nhập sẽ tự lưu PIN.</span>
+        <button type="button" class="btn-link" id="forgotPinBtn" onclick="requestPinReset()">Quên mã PIN?</button>
+      </div>
 
       <label>Họ và tên NLĐ:</label>
       <input type="text" id="empName" placeholder="Nhập họ và tên..." required>
 
-      <label>Phòng / Ban:</label>
-      <select id="empDept" onchange="toggleProjectInput()">
-        <option value="">-- Chọn Phòng / Ban --</option>
-        <option value="P.ATCL">P.ATCL</option>
-        <option value="P.HCNS">P.HCNS</option>
-        <option value="P.TKE R&D">P.TKE R&D</option>
-        <option value="P.TCKT">P.TCKT</option>
-        <option value="P.KTSX">P.KTSX</option>
-        <option value="P.KTĐT">P.KTĐT</option>
-        <option value="P.TM">P.TM</option>
-        <option value="Ban GĐ">Ban GĐ</option>
-        <option value="NMCK">NMCK</option>
-        <option value="CDQ">CDQ</option>
-        <option value="Dự án">Dự án</option>
-      </select>
+      <!-- Khối dành riêng cho Nhân sự PTSC QN -->
+      <div id="ptscDeptBox">
+        <label>Phòng / Ban:</label>
+        <select id="empDept" onchange="toggleProjectInput()">
+          <option value="">-- Chọn Phòng / Ban --</option>
+          <option value="P.ATCL">P.ATCL</option>
+          <option value="P.HCNS">P.HCNS</option>
+          <option value="P.TKE R&D">P.TKE R&D</option>
+          <option value="P.TCKT">P.TCKT</option>
+          <option value="P.KTSX">P.KTSX</option>
+          <option value="P.KTĐT">P.KTĐT</option>
+          <option value="P.TM">P.TM</option>
+          <option value="Ban GĐ">Ban GĐ</option>
+          <option value="NMCK">NMCK</option>
+          <option value="CDQ">CDQ</option>
+          <option value="Dự án">Dự án</option>
+        </select>
 
-      <div id="projectBox" class="hidden">
-        <label>Tên dự án:</label>
-        <input type="text" id="projectName" placeholder="Nhập tên dự án...">
+        <div id="projectBox" class="hidden">
+          <label>Tên dự án:</label>
+          <input type="text" id="projectName" placeholder="Nhập tên dự án...">
+        </div>
       </div>
+
+      <!-- Khối dành riêng cho Nhà thầu phụ -->
+      <div id="ntpCompanyBox" class="hidden">
+        <label>Tên công ty Nhà thầu phụ:</label>
+        <input type="text" id="contractorName" placeholder="VD: Công ty TNHH ABC...">
+      </div>
+
+      <hr style="border: none; border-top: 1px solid #eee; margin: 16px 0;">
+
+      <label>Khu vực phát hiện:</label>
+      <input type="text" id="area" placeholder="VD: Xưởng cơ khí, Bến số 1..." required>
 
       <label>Loại UA / UC:</label>
       <select id="uaucType" onchange="updateUAUCName()">
@@ -116,21 +141,9 @@
   </div>
 
   <script>
-    // Cấu hình Firebase project của bạn
-    const firebaseConfig = {
-      apiKey: "AIzaSyAQLZpembpcpmrSzMJ-GXUhFiz_S1yEuYM",
-      authDomain: "baocao-uauc-pqn.firebaseapp.com",
-      projectId: "baocao-uauc-pqn",
-      storageBucket: "baocao-uauc-pqn.firebasestorage.app",
-      messagingSenderId: "259548520709",
-      appId: "1:259548520709:web:6f41f5af6e9aeb6b01176c",
-      measurementId: "G-Y9V82844BH"
-    };
-
     // DÁN ĐƯỜNG LINK /exec CỦA GOOGLE APPS SCRIPT VÀO ĐÂY
     const GAS_URL = "https://script.google.com/macros/s/AKfycbydZSWgDdYOmELFPIv1ObdchtOG7tND0R6Lq5AYWzChFWoz8HZIsTNscI6-BRhslKxJ/exec";
 
-    // Bảng ánh xạ chính xác theo hình ảnh bạn gửi (UA1-UA10 và UC1-UC10)
     const UAUC_MAP = {
       "UA1": "Không tuân thủ chính sách",
       "UA2": "Không tuân thủ quy trình làm việc",
@@ -154,28 +167,58 @@
       "UC10": "Các nội dung khác"
     };
 
-    firebase.initializeApp(firebaseConfig);
-    window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { 'size': 'invisible' });
-    let confirmationResult;
-    let verifiedPhone = "";
-
-    function sendOTP() {
-      const phone = document.getElementById('phoneNumber').value.trim();
-      if (!phone.startsWith('+')) return alert("Vui lòng nhập SĐT có mã quốc gia (VD: +84912345678)");
-      firebase.auth().signInWithPhoneNumber(phone, window.recaptchaVerifier)
-        .then(res => { confirmationResult = res; document.getElementById('otpBox').classList.remove('hidden'); })
-        .catch(err => alert("Lỗi gửi OTP: " + err.message));
+    function getDeviceId() {
+      let devId = localStorage.getItem("uauc_device_id");
+      if (!devId) {
+        devId = "DEV-" + Math.random().toString(36).substring(2, 8).toUpperCase();
+        localStorage.setItem("uauc_device_id", devId);
+      }
+      return devId;
     }
 
-    function verifyOTP() {
-      const code = document.getElementById('otpCode').value.trim();
-      confirmationResult.confirm(code)
-        .then(result => {
-          verifiedPhone = result.user.phoneNumber;
-          document.getElementById('loggedPhone').innerText = verifiedPhone;
-          document.getElementById('loginSection').classList.add('hidden');
-          document.getElementById('reportSection').classList.remove('hidden');
-        }).catch(() => alert("Mã OTP không đúng!"));
+    function loadSavedUser() {
+      const saved = localStorage.getItem("uauc_user_profile");
+      if (!saved) return;
+      try {
+        const u = JSON.parse(saved);
+        document.getElementById('userRole').value = u.role || "PTSC";
+        toggleRoleFields();
+        document.getElementById('phoneNumber').value = u.phone || "";
+        document.getElementById('pinCode').value = u.pin || "";
+        document.getElementById('empName').value = u.name || "";
+        if (u.role === "NTP") {
+          document.getElementById('contractorName').value = u.contractor || "";
+        } else {
+          document.getElementById('empDept').value = u.dept || "";
+          toggleProjectInput();
+          document.getElementById('projectName').value = u.project || "";
+        }
+        document.getElementById('savedNameLabel').innerText = u.name || u.phone;
+        document.getElementById('savedInfoBanner').classList.remove('hidden');
+      } catch (e) {}
+    }
+
+    function clearSavedUser() {
+      localStorage.removeItem("uauc_user_profile");
+      document.getElementById('savedInfoBanner').classList.add('hidden');
+      document.getElementById('phoneNumber').value = "";
+      document.getElementById('pinCode').value = "";
+      document.getElementById('empName').value = "";
+      document.getElementById('contractorName').value = "";
+      document.getElementById('empDept').value = "";
+      document.getElementById('projectName').value = "";
+      toggleProjectInput();
+    }
+
+    function toggleRoleFields() {
+      const role = document.getElementById('userRole').value;
+      if (role === "NTP") {
+        document.getElementById('ptscDeptBox').classList.add('hidden');
+        document.getElementById('ntpCompanyBox').classList.remove('hidden');
+      } else {
+        document.getElementById('ptscDeptBox').classList.remove('hidden');
+        document.getElementById('ntpCompanyBox').classList.add('hidden');
+      }
     }
 
     function toggleProjectInput() {
@@ -221,31 +264,81 @@
       });
     }
 
-    async function submitReport() {
-      const area = document.getElementById('area').value.trim();
+    function requestPinReset() {
+      const phone = document.getElementById('phoneNumber').value.trim();
       const name = document.getElementById('empName').value.trim();
-      const dept = document.getElementById('empDept').value;
+      if (!phone) return alert("Vui lòng nhập Số điện thoại cần cấp lại Mã PIN vào ô bên trên trước!");
+      if (!confirm(`Gửi yêu cầu cấp lại Mã PIN cho số điện thoại ${phone} đến P.ATCL/HSE?`)) return;
+
+      const btn = document.getElementById('forgotPinBtn');
+      btn.disabled = true; btn.innerText = "Đang gửi...";
+
+      fetch(GAS_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "reset_pin",
+          phone: phone,
+          name: name,
+          deviceId: getDeviceId()
+        })
+      })
+        .then(r => r.json())
+        .then(res => {
+          alert(res.message || "Đã gửi yêu cầu tới P.ATCL/HSE!");
+          btn.disabled = false; btn.innerText = "Quên mã PIN?";
+        })
+        .catch(() => {
+          alert("Không gửi được yêu cầu, vui lòng thử lại!");
+          btn.disabled = false; btn.innerText = "Quên mã PIN?";
+        });
+    }
+
+    async function submitReport() {
+      const role = document.getElementById('userRole').value;
+      const phone = document.getElementById('phoneNumber').value.trim();
+      const pin = document.getElementById('pinCode').value.trim();
+      const name = document.getElementById('empName').value.trim();
+      const deptVal = document.getElementById('empDept').value;
       const projectName = document.getElementById('projectName').value.trim();
+      const contractor = document.getElementById('contractorName').value.trim();
+      const area = document.getElementById('area').value.trim();
       const uaucType = document.getElementById('uaucType').value;
       const files = Array.from(document.getElementById('imageInput').files).slice(0, 3);
 
-      if (!area) return alert("Vui lòng nhập Khu vực!");
+      if (!phone) return alert("Vui lòng nhập Số điện thoại!");
+      if (!/^\d{4}$/.test(pin)) return alert("Mã PIN phải gồm đúng 4 chữ số!");
       if (!name) return alert("Vui lòng nhập Họ và tên NLĐ!");
-      if (!dept) return alert("Vui lòng chọn Phòng / Ban!");
-      if (dept === "Dự án" && !projectName) return alert("Vui lòng nhập Tên dự án!");
+
+      let finalDepartment = "";
+      if (role === "NTP") {
+        if (!contractor) return alert("Vui lòng nhập Tên công ty Nhà thầu phụ!");
+        finalDepartment = "NTP: " + contractor;
+      } else {
+        if (!deptVal) return alert("Vui lòng chọn Phòng / Ban!");
+        if (deptVal === "Dự án" && !projectName) return alert("Vui lòng nhập Tên dự án!");
+        finalDepartment = deptVal;
+      }
+
+      if (!area) return alert("Vui lòng nhập Khu vực phát hiện!");
       if (!uaucType) return alert("Vui lòng chọn Loại UA/UC!");
       if (files.length === 0) return alert("Vui lòng chọn hoặc chụp ít nhất 1 hình ảnh!");
 
+      localStorage.setItem("uauc_user_profile", JSON.stringify({
+        role, phone, pin, name, dept: deptVal, project: projectName, contractor
+      }));
+
       const btn = document.getElementById('submitBtn');
-      btn.disabled = true; btn.innerText = "AI đang phân tích hình ảnh...";
+      btn.disabled = true; btn.innerText = "Đang xác thực & AI thẩm định...";
 
       const compressedImages = await Promise.all(files.map(f => compressImage(f)));
       const payload = {
-        area: area,
-        phone: verifiedPhone,
+        deviceId: getDeviceId(),
+        phone: phone,
+        pin: pin,
         name: name,
-        department: dept,
-        projectName: projectName,
+        department: finalDepartment,
+        projectName: role === "PTSC" ? projectName : "",
+        area: area,
         type: uaucType,
         uaucName: document.getElementById('uaucName').value,
         description: document.getElementById('description').value.trim(),
@@ -267,6 +360,8 @@
           btn.disabled = false; btn.innerText = "Gửi Báo Cáo & AI Thẩm Định";
         });
     }
+
+    loadSavedUser();
   </script>
 </body>
 </html>
